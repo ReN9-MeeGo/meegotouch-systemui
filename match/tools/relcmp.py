@@ -267,7 +267,7 @@ def enda(v, size):
     return min(starts_a[k] if k < len(starts_a) else v + size, A.ta + 4 * A.tn)
 
 
-datamap, clash = {}, []
+datamap, datarev, clash = {}, {}, []
 
 
 def samepoint(p, q, note):
@@ -288,6 +288,10 @@ def samepoint(p, q, note):
         old = datamap.setdefault(q[1], p[1])
         if old != p[1]:
             clash.append((note, hex(p[1]), hex(q[1]), hex(old)))
+            return False
+        old = datarev.setdefault(p[1], q[1])
+        if old != q[1]:
+            clash.append((note, hex(p[1]), hex(q[1]), "also ours " + hex(old)))
             return False
         return True
     return p[1:] == q[1:]
@@ -434,6 +438,10 @@ for k in ['.init_array', '.data.rel.ro', '.data.rel.ro.local', '.data'] + ['.rod
         o = [x for x in objs if x[0] <= a < x[0] + max(x[2], 1)]
         w = '%s+%x' % (dem([o[0][1]])[0], a - o[0][0]) if o else hex(a)
         print('    ', w, '|', show(da[m[j]], A) if j in m else '-', '|', show(db[j], B))
+    # code has to point at the word that the alignment pairs up
+    for q, o in datamap.items():
+        if hb[3] <= q < hb[3] + hb[5] and m.get((q - hb[3]) // 4) != (o - ha[3]) // 4:
+            clash.append((k, hex(o), hex(q), "not paired in the data"))
     un = sorted(set(range(len(da))) - set(m.values()))
     if un and k != '.rodata':
         print('     original words without a partner:', [show(da[i], A) for i in un[:12]])
@@ -450,7 +458,7 @@ if xa != xb:
 for k in ('.bss',):
     print(k, *(('%d' % E.S[k][5]) if k in E.S else 'none' for E in (A, B)))
 if clash:
-    print('one object of ours stands for several of the original:', clash[:10])
+    print('data objects do not pair up one to one:', clash[:10])
 
 if SHOW:
     import difflib
