@@ -1,0 +1,2 @@
+The original binaries go here. They are not in git. The Makefile copies them from the extracted
+PR1.3 packages (PKGS, default ~/MeeGo/settings-targets/pkg).
